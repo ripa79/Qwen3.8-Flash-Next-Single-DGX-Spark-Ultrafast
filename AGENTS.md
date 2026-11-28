@@ -9,7 +9,9 @@ Hibana's `fast` profile with `TUNING=v1.1` as the default.
 ## Layout
 
 - `compose.yaml`: `download` (one-shot, Hibana's own pinned fetch) -> `hibana` (the server on :8888). Both use the
-  image built from `Dockerfile`.
+  image built from `Dockerfile`. Both set `PYTHONUNBUFFERED` and `PYTHONIOENCODING` so Hibana's startup and download
+  lines reach `docker compose logs` as they are written, not in a block-buffered flush at exit; `tools/serve.sh` and
+  `tools/download.sh` export the same for runs outside Compose. There are no per-request access logs by design.
 - `tools/download.sh`: runs Hibana's `preflight.ensure_snapshots` + `ensure_w3` for the `fast` profile, so every profile
   can start without a new download, then (TUNING=v1.1) the distilled draft head from `DRAFT_HEAD_REPO`, SHA-256
   checked, into `DATA_DIR/w3-checkpoints`. `exit 0` last.

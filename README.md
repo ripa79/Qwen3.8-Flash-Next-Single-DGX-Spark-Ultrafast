@@ -131,6 +131,10 @@ tools/check.py                # thinking, tool calls, streaming, image input, sp
 docker compose down
 ```
 
+Logs are on stdout, unbuffered, so `docker compose logs -f hibana` shows the download and startup progress live:
+model load, graph capture, warmup, then `serving on http://…`. After startup the server is quiet by design — there
+are no per-request access logs. Query `/health`, `/get_server_info` or `/metrics` to inspect a running server.
+
 Text:
 
 ```bash
@@ -224,7 +228,7 @@ Put overrides in `.env` (see `.env.example`).
 | `HOST` / `PORT` | `0.0.0.0` / `8888` | Listen address |
 | `RESTART` | `no` | Docker restart policy. Set `unless-stopped` for a server that runs unattended: it restarts after a reboot and after an engine failure (see below) |
 | `HF_CACHE` | `~/.cache/huggingface` | Shared Hugging Face cache for the checkpoint |
-| `DATA_DIR` | `~/.cache/hibana-flashnext` | 3-bit copies, SSD tier, logs |
+| `DATA_DIR` | `~/.cache/hibana-flashnext` | 3-bit copies and the SSD tier (logs go to container stdout) |
 | `HIBANA_IMAGE` | `hibana-flashnext-vision:d474b74d-v7` | Engine image tag |
 
 ## Quality and limits
