@@ -58,7 +58,7 @@ RUN git apply /opt/patches/0006-think-close-token.patch \
 RUN git apply /opt/patches/0007-request-logging.patch \
     && grep -q 'class RequestLogMiddleware' hibana/api/server.py \
     && grep -q 'HIBANA_LOG_REQUESTS' hibana/api/server.py \
-    && python /opt/patches/test_0007_request_logging.py \
+    && .venv/bin/python /opt/patches/test_0007_request_logging.py \
     && .venv/bin/python -m compileall -q hibana
 
 ENV PATH=/opt/hibana/.venv/bin:/usr/local/cuda/bin:$PATH CUDA_HOME=/usr/local/cuda TRITON_CACHE_DIR=/root/.cache/triton
