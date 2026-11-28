@@ -132,8 +132,17 @@ docker compose down
 ```
 
 Logs are on stdout, unbuffered, so `docker compose logs -f hibana` shows the download and startup progress live:
-model load, graph capture, warmup, then `serving on http://…`. After startup the server is quiet by design — there
-are no per-request access logs. Query `/health`, `/get_server_info` or `/metrics` to inspect a running server.
+model load, graph capture, warmup, then `serving on http://…`. Every API request then adds one JSON line after its
+response (including streaming responses) has been sent:
+
+```
+{"ts":"2026-11-28T14:32:10.412Z","rid":"a1b2c3d4e5f6","method":"POST","path":"/v1/chat/completions","status":200,"ms":1842.3,"prompt_tokens":517,"completion_tokens":284,"cached_tokens":128,"finish_reason":"stop","ttft_ms":312.4,"prefill_ms":289.1,"decode_tok_s":183.7,"spec_rounds":36,"spec_accept_rate":0.91,"spec_emitted":284}
+```
+
+`/health`, `/ready` and `/metrics` are not logged, so the healthcheck does not flood the stream. Set `LOG_REQUESTS=0`
+to turn request logs off, or `LOG_IGNORE=/path,/path` to skip more paths. Query `/get_server_info` or `/metrics` for
+aggregate counters. Request logging is compiled into the image (`-v8`), so the first `up` after upgrading builds a
+new image; cached weights and kernels are reused.
 
 Text:
 
@@ -200,7 +209,13 @@ Anthropic-style `image` blocks with a base64 source work too.
   end-of-turn tokens. The reasoning parser ends reasoning on the token id instead of the text. Exact-mode outputs are
   unchanged.
 
-All six patches apply to Hibana `d474b74` (v0.1.0), in order, during the image build.
+- `patches/0007-request-logging.patch` (v1.2.1): one JSON line per HTTP request on stdout, emitted after the response
+  (including SSE) is sent. It combines the HTTP method, path, status and wall time with the engine's token counts,
+  TTFT, prefill time, decode speed, image count and speculative acceptance. `/health`, `/ready` and `/metrics` are
+  skipped; `HIBANA_LOG_REQUESTS=0` disables it and `HIBANA_LOG_IGNORE` skips more paths. A build-time regression test
+  (`patches/test_0007_request_logging.py`) covers both knobs and error paths.
+
+All seven patches apply to Hibana `d474b74` (v0.1.0), in order, during the image build.
 
 ## Settings
 
@@ -226,10 +241,12 @@ Put overrides in `.env` (see `.env.example`).
 | `SSD` / `SSD_GIB` | `on` / `100` | Prefix cache tier on the NVMe, in `DATA_DIR/ssd` |
 | `HOST_FLOOR_GIB` | `12` | Memory left for everything else; Hibana's memory guard stops the server below half of it |
 | `HOST` / `PORT` | `0.0.0.0` / `8888` | Listen address |
+| `LOG_REQUESTS` | `1` | One JSON line per HTTP request on stdout. Set `0` to turn request logs off |
+| `LOG_IGNORE` | empty | Extra comma-separated paths to skip (on top of `/health`, `/ready`, `/metrics`) |
 | `RESTART` | `no` | Docker restart policy. Set `unless-stopped` for a server that runs unattended: it restarts after a reboot and after an engine failure (see below) |
 | `HF_CACHE` | `~/.cache/huggingface` | Shared Hugging Face cache for the checkpoint |
 | `DATA_DIR` | `~/.cache/hibana-flashnext` | 3-bit copies and the SSD tier (logs go to container stdout) |
-| `HIBANA_IMAGE` | `hibana-flashnext-vision:d474b74d-v7` | Engine image tag |
+| `HIBANA_IMAGE` | `hibana-flashnext-vision:d474b74d-v8` | Engine image tag |
 
 ## Quality and limits
 

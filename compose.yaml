@@ -4,7 +4,7 @@
 name: hibana-flashnext-vision
 
 x-image: &image
-  image: ${HIBANA_IMAGE:-hibana-flashnext-vision:d474b74d-v7}
+  image: ${HIBANA_IMAGE:-hibana-flashnext-vision:d474b74d-v8}
   build:
     context: .
     args:
@@ -87,6 +87,11 @@ services:
       HIBANA_MTP_QSA_GUIDE_MIN_CONTEXT: ${MTP_QSA_GUIDE_MIN_CONTEXT:-}
       # Sparse attention prefill backend. Empty uses auto in TUNING=v1.1: optimized prefill where supported.
       HIBANA_QSA_PREFILL_BACKEND: ${QSA_PREFILL_BACKEND:-}
+      # Per-request JSON log lines on stdout: method, path, status, latency, token counts, timings, spec stats.
+      # Set LOG_REQUESTS=0 to turn them off; LOG_IGNORE is a comma-separated list of extra paths to skip.
+      # /health, /ready and /metrics are always skipped so the healthcheck does not bury real traffic.
+      HIBANA_LOG_REQUESTS: ${LOG_REQUESTS:-1}
+      HIBANA_LOG_IGNORE: ${LOG_IGNORE:-}
     volumes:
       - ./tools/serve.sh:/serve.sh:ro
       - ./tools/health.sh:/health.sh:ro
